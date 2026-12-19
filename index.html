@@ -171,6 +171,9 @@ tr.cl{cursor:pointer}
 .mrow .r{font-weight:700;color:var(--nav)}
 .mrow small{display:block;color:var(--mut);font-size:11.5px}
 .mrow .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.dtop{display:grid;grid-template-columns:44px 1fr 44px;gap:10px;align-items:center;text-align:center}.dtop b{font-size:16px;color:var(--nav)}.dtop small{display:block;color:var(--mut);font-size:12px}
+.dok{width:44px;height:44px;border:1px solid var(--ln);border-radius:10px;font-size:24px;line-height:1;color:var(--nav)}.dok:hover{background:#f1f4fa}.dok:disabled{opacity:.3;cursor:default}
+.dstrip{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding-bottom:4px}.dstrip button{flex:1 0 64px;border:1px solid var(--ln);border-radius:10px;padding:6px 4px;text-align:center}.dstrip small{display:block;font-size:11px;color:var(--mut)}.dstrip b{font-variant-numeric:tabular-nums}.dstrip button.on{background:var(--nav);color:#fff;border-color:var(--nav)}.dstrip button.on small{color:#fff}
 .empty{padding:16px;background:#f6f7fa;border-radius:8px;color:var(--mut)}
 .foot{color:var(--mut);font-size:12px;margin-top:20px;line-height:1.6}
 .foot p{margin:0 0 6px;max-width:110ch}
@@ -337,15 +340,22 @@ function app(M){
   `<div class="card"><h2>Bölge müdürleri sıralaması</h2><p class="note">Mağaza başına düşen indirmeye göre (toplam indirme ÷ mağaza sayısı). İsme tıklayınca bölge açılır.</p>${regTable(BM,'Bölge müdürü')}</div>`+
   `<div class="g2e"><div class="card"><h2>Dün en çok indirten mağazalar</h2><p class="note">${lastLbl} günü.</p>${bd.length?mlist(bd,s=>'+'+fmt(s.d)):'<div class="empty">Günlük veri yarın başlar.</div>'}</div><div class="card"><h2>Dün hiç indirmeyen mağazalar (${zd.length})</h2><p class="note">${lastLbl} günü. Tüm liste için kaydır.</p>${zd.length?`<div style="max-height:560px;overflow:auto" tabindex="0" role="region" aria-label="Dün hiç indirmeyen mağazalar">${mlist(zd,s=>'<span class="dn">0</span>')}</div>`:'<div class="empty">Dün tüm mağazalar indirme yaptı.</div>'}</div></div><div class="card"><h2>Aylık hedefine en yakın mağazalar</h2><p class="note">Gerçekleşme oranına göre.</p>${mlist(best,s=>pc(s.p))}</div>`+foot;
  };
- V.gunluk=()=>{
-  const has=S.some(s=>s.d!=null);
-  const z=S.filter(s=>s.d===0),top=S.filter(s=>s.d>0).sort((a,b)=>b.d-a.d).slice(0,10);
-  const R=BM.map(b=>({...b,q:b.dy!=null?oran(b.dy,b.dh):0})).sort((a,b)=>b.q-a.q);
-  return head('Genel bakış › <b>Günlük takip</b>',`Günlük takip · ${lastLbl}`)+
-  (has?`<div class="kpis">${kpi(`${lastLbl} indirme`,fmt(dLast),`günde gereken ${fmt(dayT)}`,kcls(oran(dLast,dayT)))}${kpi('Gerekene ulaşma',pc(oran(dLast,dayT)),delta(dLast,dPrev)||'ilk günlük veri','nv')}${kpi('Dün sıfır yapan',z.length,`${S.length} mağazadan`,z.length?'bad':'ok')}${kpi('Gerekeni yapan',S.filter(s=>s.d>=s.gd).length,'mağaza','ok')}</div>`+
-  `<div class="card"><h2>Bölgelerin ${lastLbl} performansı</h2><p class="note">Bölgedeki mağazaların o günkü indirmesi ve aylık hedef için günde gereken.</p><div class="tw"><table class="stk"><thead><tr><th>Bölge müdürü</th><th class="n">Dün</th><th class="n">Günde gereken</th><th class="n">Oran</th><th class="n">Sıfır yapan</th></tr></thead><tbody>${R.map(b=>`<tr><td data-l="Bölge"><span class="lnk" data-go="${b.id}">${esc(b.k)}</span></td><td class="n" data-l="Dün"><b>${fmt(b.dy)}</b></td><td class="n" data-l="Günde gereken">${fmt(b.dh)}</td><td class="n" data-l="Oran">${pc(b.q)}${mbar(b.q,b.q>=1?4:b.q<.3?1:2)}</td><td class="n" data-l="Sıfır yapan">${b.zd?`<span class="dn">${b.zd}</span>`:'0'}</td></tr>`).join('')}</tbody></table></div></div>`+
-  `<div class="g2e"><div class="card"><h2>Dün en çok indirtenler</h2><p class="note">${lastLbl}</p>${mlist(top,s=>'+'+fmt(s.d))}</div><div class="card"><h2>Dün hiç indirme yapmayanlar (${z.length})</h2><p class="note">Bu mağazalarla bugün iletişime geçilmeli.</p>${z.length?mlist(z.sort((a,b)=>a.n.localeCompare(b.n,'tr')),s=>`<span class="dn">0</span>`):'<div class="empty">Dün tüm mağazalar indirme yaptı.</div>'}</div></div>`
-  :`<div class="empty">Günlük veri yarın sabah dashboard güncellenince başlayacak.</div>`)+foot;
+ V.gunluk=q=>{
+  const KS=days.map((x,k)=>k).filter(k=>k>0&&!days[k].cok);
+  if(!KS.length)return head('Genel bakış › <b>Günlük takip</b>','Günlük takip')+'<div class="empty">Günlük veri yarın sabah dashboard güncellenince başlayacak.</div>'+foot;
+  const sel=q.get('t'),pos=Math.max(0,KS.findIndex(k=>days[k].t===sel)),at=sel&&days[KS[pos]].t===sel?pos:KS.length-1,k=KS[at],son=at===KS.length-1;
+  const lb=dLbl(days[k].t),uz=day(days[k].t).toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'}),kg=Math.max(0,Math.round((day(D.bitis)-day(days[k].t))/864e5));
+  const tot=j=>j>0?days[j].top-days[j-1].top:null,dv=tot(k),pv=k>1&&!days[k-1].cok?tot(k-1):null;
+  const X=S.filter(s=>s.seri&&s.seri[k]!=null&&s.seri[k-1]!=null).map(s=>{const kal=Math.max(0,s.ay-s.seri[k]);return {...s,d:s.seri[k]-s.seri[k-1],kal,gd:kg?Math.ceil(kal/kg):0}}),by=Object.fromEntries(X.map(s=>[s.n,s]));
+  const ger=L=>kg?Math.ceil(L.reduce((a,s)=>a+s.kal,0)/kg):0,dT=ger(X);
+  const z=X.filter(s=>s.d===0).sort((a,b)=>a.n.localeCompare(b.n,'tr')),top=X.filter(s=>s.d>0).sort((a,b)=>b.d-a.d).slice(0,10);
+  const R=BM.map(b=>{const L=b.L.map(s=>by[s.n]).filter(Boolean),dy=L.reduce((a,s)=>a+s.d,0),dh=ger(L);return {id:b.id,k:b.k,dy,dh,zd:L.filter(s=>s.d===0).length,q:oran(dy,dh)}}).sort((a,b)=>b.q-a.q);
+  const go=i=>KS[i]!=null?'gunluk?t='+days[KS[i]].t:'',ok=(i,t,l)=>'<button class="dok" '+(go(i)?'data-go="'+go(i)+'"':'disabled')+' aria-label="'+l+'">'+t+'</button>';
+  return head('Genel bakış › <b>Günlük takip</b>','Günlük takip · '+lb)+
+  '<div class="card dnav" id="dnav" data-prev="'+go(at-1)+'" data-next="'+go(at+1)+'"><div class="dtop">'+ok(at-1,'‹','Önceki gün')+'<div><b>'+uz+'</b><small>'+(son?'Son veri günü':'Geçmiş gün')+' · sağa sola kaydırarak gün değiştir</small></div>'+ok(at+1,'›','Sonraki gün')+'</div><div class="dstrip">'+KS.map((j,i)=>'<button data-go="'+go(i)+'" class="'+(i===at?'on':'')+'"'+(i===at?' aria-current="date"':'')+'><small>'+dLbl(days[j].t)+'</small><b>'+fmt(tot(j))+'</b></button>').join('')+'</div></div>'+
+  '<div class="kpis">'+kpi(lb+' indirme',fmt(dv),'günde gereken '+fmt(dT),kcls(oran(dv,dT)))+kpi('Gerekene ulaşma',pc(oran(dv,dT)),delta(dv,pv)||'ilk günlük veri','nv')+kpi('Sıfır yapan',z.length,X.length+' mağazadan',z.length?'bad':'ok')+kpi('Gerekeni yapan',X.filter(s=>s.d>=s.gd).length,'mağaza','ok')+kpi('O güne kadar toplam',fmt(days[k].top),'1–'+day(days[k].t).getDate()+' Aralık','nv')+'</div>'+
+  '<div class="card"><h2>Bölgelerin '+lb+' performansı</h2><p class="note">Bölgedeki mağazaların o günkü indirmesi ve o gün itibarıyla aylık hedef için günde gereken.</p><div class="tw"><table class="stk"><thead><tr><th>Bölge müdürü</th><th class="n">İndirme</th><th class="n">Günde gereken</th><th class="n">Oran</th><th class="n">Sıfır yapan</th></tr></thead><tbody>'+R.map(b=>'<tr><td data-l="Bölge"><span class="lnk" data-go="'+b.id+'">'+esc(b.k)+'</span></td><td class="n" data-l="İndirme"><b>'+fmt(b.dy)+'</b></td><td class="n" data-l="Günde gereken">'+fmt(b.dh)+'</td><td class="n" data-l="Oran">'+pc(b.q)+mbar(b.q,b.q>=1?4:b.q<.3?1:2)+'</td><td class="n" data-l="Sıfır yapan">'+(b.zd?'<span class="dn">'+b.zd+'</span>':'0')+'</td></tr>').join('')+'</tbody></table></div></div>'+
+  '<div class="g2e"><div class="card"><h2>En çok indirten mağazalar</h2><p class="note">'+uz+'</p>'+(top.length?mlist(top,s=>'+'+fmt(s.d)):'<div class="empty">Bu gün indirme yok.</div>')+'</div><div class="card"><h2>Hiç indirme yapmayan mağazalar ('+z.length+')</h2><p class="note">'+(son?'Bu mağazalarla bugün iletişime geçilmeli.':uz)+'</p>'+(z.length?mlist(z,s=>'<span class="dn">0</span>'):'<div class="empty">Tüm mağazalar indirme yaptı.</div>')+'</div></div>'+foot;
  };
  V.aksiyon=()=>head('Genel bakış › <b>Öncelikli aksiyonlar</b>','Öncelikli aksiyonlar')+`<div class="card">${actions()}</div>`+`<div class="card"><h2>Bölgeler</h2><p class="note">En geride olandan başlayarak.</p>${regTable([...BM].reverse(),'Bölge müdürü')}</div>`+foot;
  V['aksiyon-bolge']=V.aksiyon;
@@ -382,6 +392,11 @@ function app(M){
  SM.forEach(s=>V[s.id]=(q,t)=>regionView(s,'s',t));
  S.forEach(s=>V[s.id]=()=>storeView(s));
 
+ let ph='',sx=null,sy=0;
+ const dayGo=w=>{const n=$('dnav'),t=n&&n.dataset[w];if(t)location.hash=t};
+ $('view').addEventListener('touchstart',e=>{sx=null;if(!$('dnav')||e.touches.length>1)return;for(let n=e.target;n&&n.id!=='view';n=n.parentElement)if(n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+ $('view').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*2)dayGo(dx>0?'prev':'next')},{passive:true});
+ document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft')dayGo('prev');if(e.key==='ArrowRight')dayGo('next')});
  // ---------- router
  const show=()=>{
   let h=decodeURIComponent(location.hash.slice(1))||'genel',q=new URLSearchParams(''),t='';
@@ -405,7 +420,7 @@ function app(M){
     $('pt').innerHTML=L.length?`<div class="tw"><table class="stk"><thead><tr><th>#</th><th>Personel</th><th>Mağaza</th><th>Bölge müdürü</th><th>Grup</th><th class="n">İndirme</th></tr></thead><tbody>${L.map((p,i)=>`<tr><td data-l="#">${i+1}</td><td data-l="Personel"><b>${esc(p.ad)}</b></td><td data-l="Mağaza">${p.st?`<span class="lnk" data-go="${p.st.id}">${esc(p.m)}</span>`:esc(p.m)}</td><td data-l="Bölge müdürü">${p.st&&p.st.bm?esc(p.st.bm):'—'}</td><td data-l="Grup">${p.st?esc(p.st.g):'—'}</td><td class="n" data-l="İndirme"><b>${fmt(p.i)}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Bu seçimde personel yok.</div>'};
    $('pq').addEventListener('input',draw);$('pb').addEventListener('change',draw);draw();
   }
-  document.body.classList.remove('open');window.scrollTo(0,0);
+  document.body.classList.remove('open');const st=document.querySelector('.dstrip'),on=st&&st.querySelector('.on');if(on)st.scrollLeft=on.offsetLeft-st.offsetLeft-(st.clientWidth-on.offsetWidth)/2;if(!(h==='gunluk'&&ph==='gunluk'))window.scrollTo(0,0);ph=h;
  };
  document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;e.preventDefault();$('nqr').classList.remove('on');$('nq').value='';const id=b.dataset.go;if(decodeURIComponent(location.hash.slice(1))===id)show();else location.hash=id});
  addEventListener('hashchange',show);
