@@ -207,9 +207,12 @@ const stOf=(i,p)=>i===0?0:p<.25?1:p<.5?2:p<1?3:4;
 const pcls=p=>p>=1?'p2':p<.3?'p0':'p1';
 const kcls=p=>p>=1?'ok':p<.3?'bad':'mid';
 
+const GAD={Robotea:'1. Grup',Perfetto:'2. Grup',Mastermaid:'3. Grup'};
 function build(D){
+ const ga=g=>GAD[g]||g,gm=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[ga(k),v]).sort((a,b)=>a[0].localeCompare(b[0],'tr')));
+ D={...D,gruplar:gm(D.gruplar),aylikHedef:gm(D.aylikHedef||{Mastermaid:150,Perfetto:200,Robotea:250}),magazalar:D.magazalar.map(s=>({...s,g:ga(s.g)}))};
  const last=day(D.veriSonGun),end=day(D.bitis);
- const kalanGun=Math.max(0,Math.round((end-last)/864e5)),dd=last.getDate(),ayGun=end.getDate(),AYLIK=D.aylikHedef||{Mastermaid:150,Perfetto:200,Robotea:250};
+ const kalanGun=Math.max(0,Math.round((end-last)/864e5)),dd=last.getDate(),ayGun=end.getDate(),AYLIK=D.aylikHedef;
  const S=D.magazalar.map(s=>{
   const ay=AYLIK[s.g],h=ay,p=s.i/ay,tp=p*ayGun/dd,kal=Math.max(0,ay-s.i),gd=kalanGun?Math.ceil(kal/kalanGun):0;
   const bm=s.bm?s.bm.replace(/ bölgesi$/i,''):null;
@@ -219,11 +222,11 @@ function build(D){
  const full=!!(D.personelTum&&D.personelTum.length);
  const P=(full?D.personelTum:D.personel).map(p=>({...p,st:byN[p.m]||null}));
  const agg=L=>{const i=L.reduce((a,s)=>a+s.i,0),h=L.reduce((a,s)=>a+s.h,0),K=L.filter(s=>s.kapi),kv=K.reduce((a,s)=>a+s.kapi,0),ki=K.reduce((a,s)=>a+s.i,0),fv=L.reduce((a,s)=>a+(s.fis||0),0),fi=L.filter(s=>s.fis).reduce((a,s)=>a+s.i,0),dy=L.some(s=>s.d!=null)?L.reduce((a,s)=>a+(s.d||0),0):null,kal=L.reduce((a,s)=>a+s.kal,0),dh=kalanGun?Math.ceil(kal/kalanGun):0;
-  return {i,h,p:h?i/h:0,tp:h?i/h*ayGun/dd:0,kv,fv,r:kv?(ki/dd)/(kv/7)*1000:null,rf:fv?(fi/dd)/(fv/7)*100:null,hd:L.filter(s=>s.st===4).length,z:L.filter(s=>s.i===0).length,zd:L.filter(s=>s.d===0).length,kal,n:L.length,dy,dh}};
+  return {i,h,ort:L.length?i/L.length:0,p:h?i/h:0,tp:h?i/h*ayGun/dd:0,kv,fv,r:kv?(ki/dd)/(kv/7)*1000:null,rf:fv?(fi/dd)/(fv/7)*100:null,hd:L.filter(s=>s.st===4).length,z:L.filter(s=>s.i===0).length,zd:L.filter(s=>s.d===0).length,kal,n:L.length,dy,dh}};
  const mk=(key,pref)=>{const R={};S.forEach(s=>{const k=s[key];if(k)(R[k]=R[k]||[]).push(s)});return Object.entries(R).map(([k,L])=>({k,id:pref+slug(k),L,...agg(L)})).sort((a,b)=>b.p-a.p).map((r,i)=>({...r,rank:i+1}))};
  const SM=mk('sm','s-'),SMN=new Set(SM.map(s=>s.k));
  const BMall=mk('bm','b-');BMall.forEach(b=>b.sm=[...new Set(b.L.map(s=>s.sm).filter(Boolean))]);
- const BM=BMall.filter(b=>!SMN.has(b.k)).map((b,i)=>({...b,rank:i+1}));
+ const BM=BMall.filter(b=>!SMN.has(b.k)).sort((a,b)=>b.ort-a.ort||b.p-a.p).map((b,i)=>({...b,rank:i+1}));
  SM.forEach(s=>{s.bms=BM.filter(b=>b.sm.includes(s.k));s.own=S.filter(x=>x.bm===s.k)});
  S.forEach(s=>s.bmid=s.bm?(SMN.has(s.bm)?'s-':'b-')+slug(s.bm):null);
  const G=Object.keys(D.gruplar).map(g=>({k:g,id:'g-'+slug(g),ay:AYLIK[g],...agg(S.filter(s=>s.g===g))}));
@@ -289,7 +292,7 @@ function app(M){
  document.addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const id=th.closest('table').id,o=SORT[id];if(!o)return;const k=th.dataset.k;o.dir=o.k===k&&o.dir==='desc'?'asc':'desc';o.k=k;fillTables()});
  const STD=['n','g','bm','d','i','h','kal','gun','p','r','st'];
 
- const regTable=(L,label)=>`<div class="tw"><table class="stk"><thead><tr><th>#</th><th>${label}</th><th class="n">Mağaza</th><th class="n">Dün</th><th class="n">İndirme</th><th class="n">Gerçekleşme</th><th class="n">Yolunda</th><th class="n">Hiç indirmeyen</th><th class="n">1.000 ziyaretçide</th></tr></thead><tbody>${L.map(r=>`<tr><td data-l="#">${r.rank}</td><td data-l="${label}"><span class="lnk" data-go="${r.id}">${esc(r.k)}</span></td><td class="n" data-l="Mağaza">${r.n}</td><td class="n" data-l="Dün">${r.dy==null?'—':fmt(r.dy)}</td><td class="n" data-l="İndirme"><b>${fmt(r.i)}</b></td><td class="n" data-l="Gerçekleşme">${pc(r.p)}${mbar(r.p,stOf(r.i,r.tp))}</td><td class="n" data-l="Yolunda">${r.hd}/${r.n}</td><td class="n" data-l="Hiç indirmeyen">${r.z?`<span class="dn">${r.z}</span>`:'0'}</td><td class="n" data-l="1.000 ziyaretçide">${f1(r.r)}</td></tr>`).join('')}</tbody></table></div>`;
+ const regTable=(L,label)=>`<div class="tw"><table class="stk"><thead><tr><th>#</th><th>${label}</th><th class="n">Mağaza</th><th class="n">Mağaza başı indirme</th><th class="n">Dün</th><th class="n">Gerçekleşme</th><th class="n">Yolunda</th><th class="n">Hiç indirmeyen</th><th class="n">1.000 ziyaretçide</th></tr></thead><tbody>${L.map(r=>`<tr><td data-l="#">${r.rank}</td><td data-l="${label}"><span class="lnk" data-go="${r.id}">${esc(r.k)}</span></td><td class="n" data-l="Mağaza">${r.n}</td><td class="n" data-l="Mağaza başı indirme"><b>${f1(r.ort)}</b></td><td class="n" data-l="Dün">${r.dy==null?'—':fmt(r.dy)}</td><td class="n" data-l="Gerçekleşme">${pc(r.p)}${mbar(r.p,stOf(r.i,r.tp))}</td><td class="n" data-l="Yolunda">${r.hd}/${r.n}</td><td class="n" data-l="Hiç indirmeyen">${r.z?`<span class="dn">${r.z}</span>`:'0'}</td><td class="n" data-l="1.000 ziyaretçide">${f1(r.r)}</td></tr>`).join('')}</tbody></table></div>`;
  const mlist=(L,val)=>L.map((s,i)=>`<div class="mrow"><span class="r">${i+1}</span><span><span class="lnk" data-go="${s.id}">${esc(s.n)}</span><small>${esc(s.g)}${s.bm?' · '+esc(s.bm):''}</small></span><span class="v">${val(s)}</span></div>`).join('');
 
  // ---------- chart (daily downloads vs daily target)
@@ -326,13 +329,13 @@ function app(M){
  const V={};
  V.genel=()=>{
   const best=S.filter(s=>s.i>0).sort((a,b)=>b.p-a.p||b.i-a.i).slice(0,8);
-  const bd=S.filter(s=>s.d!=null).sort((a,b)=>b.d-a.d).slice(0,8);
+  const bd=S.filter(s=>s.d>0).sort((a,b)=>b.d-a.d).slice(0,10),zd=S.filter(s=>s.d===0).sort((a,b)=>a.n.localeCompare(b.n,'tr'));
   return head('Genel bakış › <b>Türkiye geneli</b>','Türkiye geneli')+
   gerekBox(S.reduce((a,s)=>a+s.kal,0),'Tüm mağazaların')+`<div class="kpis">${kpi('Toplam indirme',fmt(D.toplam),`1–${last.getDate()} Aralık`,'nv')}${kpi(`Dün (${lastLbl})`,fmt(dLast),dLast==null?'günlük veri yarın başlar':`günde gereken ${fmt(dayT)}`+(delta(dLast,dPrev)?' · '+delta(dLast,dPrev):''),dLast==null?'':kcls(oran(dLast,dayT)))}${kpi('Aylık hedefe ulaşma',pc(T.p),`aylık hedef ${fmt(T.h)} indirme`,kcls(T.tp))}${kpi('Yolundaki mağaza',`${T.hd} / ${T.n}`,`${T.z} mağaza hiç indirmedi`,T.hd/T.n>=.5?'ok':'bad')}${kpi('1.000 ziyaretçide',f1(T.r),`günlük indirme · 100 fişte ${f1(T.rf)}`,'nv')}${kpi('Kalan gün',kalanGun,`kalan ${fmt(T.kal)} indirme`)}</div>`+
   `<div class="g2">${chartCard(daySeries(null),dayT,'Günlük indirme','Her gün yapılan indirme ve aylık hedef için bundan sonra günde gereken.')}<div class="card"><h2>Gruplar</h2><p class="note">Aylık hedefe göre gerçekleşme.</p>${groupBars(G)}<p class="note" style="margin-top:10px">Ziyaretçi ${fmt(T.kv)} · fiş ${fmt(T.fv)} (${esc(hf)})</p></div></div>`+
   `<div class="card"><h2>Öncelikli aksiyonlar</h2><p class="note">Veriye göre bu hafta odaklanılması gerekenler. "liste →" ilgili mağazaları açar.</p>${actions()}</div>`+
-  `<div class="card"><h2>Bölge müdürleri sıralaması</h2><p class="note">Bölgedeki mağazaların toplam indirmesinin aylık hedefe oranı. İsme tıklayınca bölge açılır.</p>${regTable(BM,'Bölge müdürü')}</div>`+
-  `<div class="g2e"><div class="card"><h2>Aylık hedefine en yakın mağazalar</h2><p class="note">Gerçekleşme oranına göre.</p>${mlist(best,s=>pc(s.p))}</div><div class="card"><h2>Dün en çok indirten mağazalar</h2><p class="note">${lastLbl} günü.</p>${bd.length?mlist(bd,s=>'+'+fmt(s.d)):'<div class="empty">Günlük veri yarın başlar.</div>'}</div></div>`+foot;
+  `<div class="card"><h2>Bölge müdürleri sıralaması</h2><p class="note">Mağaza başına düşen indirmeye göre (toplam indirme ÷ mağaza sayısı). İsme tıklayınca bölge açılır.</p>${regTable(BM,'Bölge müdürü')}</div>`+
+  `<div class="g2e"><div class="card"><h2>Dün en çok indirten mağazalar</h2><p class="note">${lastLbl} günü.</p>${bd.length?mlist(bd,s=>'+'+fmt(s.d)):'<div class="empty">Günlük veri yarın başlar.</div>'}</div><div class="card"><h2>Dün hiç indirmeyen mağazalar (${zd.length})</h2><p class="note">${lastLbl} günü. Tüm liste için kaydır.</p>${zd.length?`<div style="max-height:560px;overflow:auto" tabindex="0" role="region" aria-label="Dün hiç indirmeyen mağazalar">${mlist(zd,s=>'<span class="dn">0</span>')}</div>`:'<div class="empty">Dün tüm mağazalar indirme yaptı.</div>'}</div></div><div class="card"><h2>Aylık hedefine en yakın mağazalar</h2><p class="note">Gerçekleşme oranına göre.</p>${mlist(best,s=>pc(s.p))}</div>`+foot;
  };
  V.gunluk=()=>{
   const has=S.some(s=>s.d!=null);
@@ -359,7 +362,7 @@ function app(M){
   const crumb=kind==='b'?'Bölge müdürleri':'Satış müdürleri';
   const rank=kind==='b'?BM:SM;
   return head(`${crumb} › <b>${esc(r.k)}</b>`,r.k)+
-  gerekBox(L.reduce((a,s)=>a+s.kal,0),'Bu bölgedeki mağazaların')+`<div class="kpis">${kpi('Gerçekleşme',pc(r.p),`${rank.length} ${kind==='b'?'bölge':'satış müdürü'} içinde ${r.rank}.`,kcls(r.tp))}${kpi('Toplam indirme',fmt(r.i),`aylık hedef ${fmt(r.h)}`,'nv')}${kpi(`Dün (${lastLbl})`,fmt(r.dy),`günde gereken ${fmt(r.dh)}`,r.dy==null?'':kcls(oran(r.dy,r.dh)))}${kpi('Yolundaki mağaza',`${r.hd} / ${r.n}`,`${r.z} mağaza hiç indirmedi`,r.hd?'ok':'bad')}${kpi('1.000 ziyaretçide',f1(r.r),`Türkiye ortalaması ${f1(T.r)}`,r.r!=null&&T.r!=null&&r.r>=T.r?'ok':'mid')}${kpi('Ay sonuna kalan',fmt(r.kal),`kalan ${kalanGun} günde`)}</div>`+
+  gerekBox(L.reduce((a,s)=>a+s.kal,0),'Bu bölgedeki mağazaların')+`<div class="kpis">${kpi('Mağaza başı indirme',f1(r.ort),kind==='b'?`${rank.length} bölge içinde ${r.rank}.`:`${r.n} mağaza ortalaması`,'nv')}${kpi('Gerçekleşme',pc(r.p),kind==='b'?'aylık hedefe göre':`${rank.length} satış müdürü içinde ${r.rank}.`,kcls(r.tp))}${kpi('Toplam indirme',fmt(r.i),`aylık hedef ${fmt(r.h)}`,'nv')}${kpi(`Dün (${lastLbl})`,fmt(r.dy),`günde gereken ${fmt(r.dh)}`,r.dy==null?'':kcls(oran(r.dy,r.dh)))}${kpi('Yolundaki mağaza',`${r.hd} / ${r.n}`,`${r.z} mağaza hiç indirmedi`,r.hd?'ok':'bad')}${kpi('1.000 ziyaretçide',f1(r.r),`Türkiye ortalaması ${f1(T.r)}`,r.r!=null&&T.r!=null&&r.r>=T.r?'ok':'mid')}${kpi('Ay sonuna kalan',fmt(r.kal),`kalan ${kalanGun} günde`)}</div>`+
   (bad.length?`<div class="alertbox">${WARN}<div><b>${bad.length} mağaza acil destek bekliyor.</b> ${bad.map(s=>`<span class="lnk" data-go="${s.id}">${esc(s.n)}</span>`).join(', ')}: aylık hedef temposunun çok gerisinde${bad.some(s=>s.i===0)?' veya hiç indirme yok':''}.</div></div>`:`<div class="alertbox okbox">${OK}<div><b>Çok geride mağaza yok.</b></div></div>`)+
   (kind==='s'?`<div class="card"><h2>Bölge müdürleri</h2><p class="note">Bu satış müdürüne bağlı bölgeler.</p>${r.bms.length?regTable(r.bms,'Bölge müdürü'):'<div class="empty">Bağlı bölge müdürü yok.</div>'}</div>`+(r.own.length?`<div class="card"><h2>Doğrudan baktığı mağazalar (${r.own.length})</h2><p class="note">Bölge müdürü olmadan bu satış müdürüne doğrudan bağlı mağazalar.</p>${table(r.own,['n','g','d','i','h','kal','gun','p','r','st'],['p','asc'])}</div>`:''):'')+
   `<div class="g2">${chartCard(daySeries(L),r.dh,'Günlük indirme',`Bölgedeki mağazaların günlük indirmesi.`)}<div class="card"><h2>Gruplara göre</h2><p class="note">Bölgedeki mağazaların grup bazında durumu.</p>${groupBars(Object.keys(D.gruplar).map(g=>({k:g,ay:AYLIK[g],...aggL(L.filter(s=>s.g===g))})).filter(g=>g.n))}</div></div>`+
