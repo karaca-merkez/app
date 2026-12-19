@@ -50,6 +50,9 @@ main{max-width:760px;margin:0 auto;padding:14px 16px 60px}
 .lst .nm{font-weight:600}.lst .st{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lst .v{font-weight:800;color:var(--nav);font-variant-numeric:tabular-nums}
 .lst.sl li{cursor:default}.sc{max-height:420px;overflow:auto}
+.dtop{display:grid;grid-template-columns:44px 1fr 44px;gap:10px;align-items:center;text-align:center}.dtop b{font-size:16px;color:var(--nav)}.dtop small{display:block;color:var(--mut);font-size:12px}
+.dok{width:44px;height:44px;border:1px solid var(--ln);border-radius:10px;font-size:24px;line-height:1;color:var(--nav)}.dok:disabled{opacity:.3;cursor:default}
+.dstrip{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding-bottom:4px}.dstrip button{flex:1 0 64px;border:1px solid var(--ln);border-radius:10px;padding:6px 4px;text-align:center}.dstrip small{display:block;font-size:11px;color:var(--mut)}.dstrip button.on{background:var(--nav);color:#fff;border-color:var(--nav)}.dstrip button.on small{color:#fff}
 .more{display:block;width:100%;margin-top:10px;padding:10px;border:1px solid var(--ln);border-radius:10px;font-weight:600;color:var(--nav)}
 /* profile */
 .pf{text-align:center;padding:20px 16px}
@@ -133,12 +136,30 @@ function home(){
   ${dayCards()}${tipsCard()}<p class="foot">Sıralama yarışma başından bu yana toplam indirmeye göredir.</p>`;
 }
 const rows=(L,s)=>L.map(p=>`<li data-p="${p.id}"><span class="no">${p.r}</span><span><span class="nm">${esc(p.ad)}</span><span class="st">${mg(p.m)}</span></span><span class="v">${fmt(p.i)}</span></li>`).join('');
-function dayCards(){
-  const S=(D.magazalar||[]).filter(s=>s.d!=null),g=son.toLocaleDateString('tr-TR',{day:'numeric',month:'long'});if(!S.length)return '';
-  const top=S.filter(s=>s.d>0).sort((a,b)=>b.d-a.d).slice(0,10),z=S.filter(s=>s.d===0).sort((a,b)=>a.n.localeCompare(b.n,'tr'));
-  const li=(L,f)=>`<ol class="lst sl">${L.map((s,k)=>`<li><span class="no">${k+1}</span><span><span class="nm">${esc(s.n)}</span><span class="st">${esc(GR[s.n])}</span></span><span class="v">${f(s)}</span></li>`).join('')}</ol>`;
-  return `<div class="card"><h2>Dün en çok indirten mağazalar</h2><p class="note">${g} günü.</p>${top.length?li(top,s=>'+'+fmt(s.d)):'<p class="note">Dün indirme yok.</p>'}</div><div class="card"><h2>Dün hiç indirmeyen mağazalar (${z.length})</h2><p class="note">${g} günü. Tüm liste için kaydır.</p>${z.length?`<div class="sc" tabindex="0" role="region" aria-label="Dün hiç indirmeyen mağazalar">${li(z,()=>'<span style="color:var(--red)">0</span>')}</div>`:'<p class="note">Dün tüm mağazalar indirme yaptı.</p>'}</div>`;
+let gi=null;
+const dayT=(t,o)=>new Date(t+'T12:00:00').toLocaleDateString('tr-TR',o);
+function dayBody(m){
+  const G=D.gunluk||[],KS=G.map((x,k)=>k).filter(k=>k>0&&!G[k].cok),S=(D.magazalar||[]).filter(s=>s.seri&&s.seri.length===G.length);if(!KS.length||!S.length)return '';
+  const last=KS.length-1,at=gi==null?last:Math.max(0,Math.min(last,gi)),k=KS[at],dn=at===last,me=m?S.find(s=>s.n===m):null;if(m&&!me)return '';
+  const df=(s,j)=>s.seri[j]-s.seri[j-1],val=j=>me?df(me,j):G[j].top-G[j-1].top,uz=dayT(G[k].t,{day:'numeric',month:'long',weekday:'long'});
+  const ok=(i,t,l)=>'<button class="dok" '+(KS[i]!=null?'data-day="'+i+'"':'disabled')+' aria-label="'+l+'">'+t+'</button>';
+  const nav='<div class="dtop">'+ok(at-1,'‹','Önceki gün')+'<div><b>'+uz+'</b><small>'+(dn?'Son veri günü':'Geçmiş gün')+'</small></div>'+ok(at+1,'›','Sonraki gün')+'</div><div class="dstrip">'+KS.map((j,i)=>'<button data-day="'+i+'" class="'+(i===at?'on':'')+'"'+(i===at?' aria-current="date"':'')+'><small>'+dayT(G[j].t,{day:'numeric',month:'short'})+'</small><b>'+fmt(val(j))+'</b></button>').join('')+'</div>';
+  const note='<p class="note">Sağa sola kaydırarak ya da güne dokunarak önceki günleri gör.</p>';
+  if(me){const v=val(k),p=k>1&&!G[k-1].cok?val(k-1):null,pe=S.filter(s=>s.g===me.g),r=pe.filter(s=>df(s,k)>v).length+1;
+    return '<div class="card"><h2>Mağazanın günlük indirmesi</h2>'+note+nav+'<div class="stats" style="text-align:center"><div><b>'+fmt(v)+'</b><span>o gün indirme</span></div><div><b>'+(p==null?'—':(v>p?'▲ ':v<p?'▼ ':'')+fmt(Math.abs(v-p)))+'</b><span>önceki güne göre</span></div><div><b>'+(v?r+' / '+pe.length:'—')+'</b><span>grupta o günkü sıra</span></div></div></div>';}
+  const X=S.map(s=>({n:s.n,d:df(s,k)})),top=X.filter(s=>s.d>0).sort((a,b)=>b.d-a.d).slice(0,10),z=X.filter(s=>s.d===0).sort((a,b)=>a.n.localeCompare(b.n,'tr'));
+  const li=(L,f)=>'<ol class="lst sl">'+L.map((s,i)=>'<li><span class="no">'+(i+1)+'</span><span><span class="nm">'+esc(s.n)+'</span><span class="st">'+esc(GR[s.n])+'</span></span><span class="v">'+f(s)+'</span></li>').join('')+'</ol>',w=dn?'Dün':dayT(G[k].t,{day:'numeric',month:'long'})+' günü';
+  return '<div class="card"><h2>Gün gün takip</h2>'+note+nav+'</div><div class="card"><h2>'+w+' en çok indirten mağazalar</h2><p class="note">'+uz+'</p>'+(top.length?li(top,s=>'+'+fmt(s.d)):'<p class="note">Bu gün indirme yok.</p>')+'</div><div class="card"><h2>'+w+' hiç indirmeyen mağazalar ('+z.length+')</h2><p class="note">'+uz+'. Tüm liste için kaydır.</p>'+(z.length?'<div class="sc" tabindex="0" role="region" aria-label="Hiç indirmeyen mağazalar">'+li(z,()=>'<span style="color:var(--red)">0</span>')+'</div>':'<p class="note">Tüm mağazalar indirme yaptı.</p>')+'</div>';
 }
+const dayCards=m=>'<div id="dc" data-m="'+esc(m||'')+'">'+dayBody(m)+'</div>';
+function dayMid(){const s=$('.dstrip'),o=s&&s.querySelector('.on');if(o)s.scrollLeft=o.offsetLeft-s.offsetLeft-(s.clientWidth-o.offsetWidth)/2}
+function dayGo(i){const c=$('#dc');if(!c)return;gi=i;c.innerHTML=dayBody(c.dataset.m);dayMid()}
+function dayStep(n){const b=$('.dstrip .on');if(!b)return;const i=+b.dataset.day+n;if($('.dstrip [data-day="'+i+'"]'))dayGo(i)}
+let sx=null,sy=0;
+document.addEventListener('touchstart',e=>{sx=null;if(e.touches.length>1||!e.target.closest('#dc')||e.target.closest('.dstrip'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*2)dayStep(dx>0?-1:1)},{passive:true});
+document.addEventListener('keydown',e=>{if(e.target.closest('input')||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft')dayStep(-1);if(e.key==='ArrowRight')dayStep(1)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)dayGo(+b.dataset.day)});
 function tipsCard(){return `<div class="card"><h2>Müşteriye nasıl anlatırım?</h2><p class="note">Önce yardım et, "indir" deme, faydayı söyle.</p><div class="tips">
 <div><b>%5 Love Puan</b>Her alışverişin %5'i puan olarak geri yüklenir, 1 puan = 1 TL.</div>
 <div><b>Garanti belgesi</b>Mağaza faturaları ve garanti belgesi uygulamada saklanır.</div>
@@ -172,7 +193,7 @@ function profile(p){
   ${nextBox}
   <div class="bdg">${BAR.map(b=>`<span class="${p.i>=b?'ok':''}">${p.i>=b?'✓ ':''}${b} indirme</span>`).join('')}</div>
   <p class="note" style="margin:10px 0 0">Ulaştığın en yüksek barem bir kez ödenir.</p></div>
-  ${same.length>1?`<div class="card"><h2>${esc(p.m)} ekibi</h2><p class="note">Mağazandaki sıralama.</p><ol class="lst">${same.slice(0,10).map(x=>`<li data-p="${x.id}"${x===p?' style="background:#eef3ff"':''}><span class="no">${same.indexOf(x)+1}</span><span><span class="nm">${esc(x.ad)}${x===p?' (sen)':''}</span></span><span class="v">${fmt(x.i)}</span></li>`).join('')}</ol></div>`:''}
+  ${dayCards(p.m)}${same.length>1?`<div class="card"><h2>${esc(p.m)} ekibi</h2><p class="note">Mağazandaki sıralama.</p><ol class="lst">${same.slice(0,10).map(x=>`<li data-p="${x.id}"${x===p?' style="background:#eef3ff"':''}><span class="no">${same.indexOf(x)+1}</span><span><span class="nm">${esc(x.ad)}${x===p?' (sen)':''}</span></span><span class="v">${fmt(x.i)}</span></li>`).join('')}</ol></div>`:''}
   ${tipsCard()}`;
 }
 function notFound(q){
@@ -191,7 +212,7 @@ function bindSearch(){
   if(q.value)go();
 }
 function show(){
-  const h=decodeURIComponent(location.hash.slice(1));let html;
+  const h=decodeURIComponent(location.hash.slice(1));let html;gi=null;
   $('#back').style.display=h?'block':'none';
   const cur=h.startsWith('k/')?P.find(p=>decodeURIComponent(p.h.slice(2))===h.slice(2)):null;
   if(cur)html=profile(cur);
@@ -199,7 +220,7 @@ function show(){
   else if(h.startsWith('yok/'))html=notFound(h.slice(4));
   else if(h==='tum')html=`<div class="card"><h2>Tüm sıralama</h2><p class="note">${veri()}</p><ol class="lst">${rows(P)}</ol></div>`;
   else html=home();
-  $('#view').innerHTML=html;scrollTo(0,0);bindSearch();
+  $('#view').innerHTML=html;scrollTo(0,0);bindSearch();dayMid();
   const rg=$('#ringfg');if(rg)requestAnimationFrame(()=>requestAnimationFrame(()=>rg.style.strokeDashoffset=rg.dataset.off));const f=$('#fill');if(f&&cur){requestAnimationFrame(()=>requestAnimationFrame(()=>f.style.width=Math.min(100,cur.i/150*100)+'%'));}
 }
 document.addEventListener('click',e=>{
