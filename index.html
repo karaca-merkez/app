@@ -251,8 +251,8 @@ function app(M){
  const NAV=[
   ['Genel bakış','gen',[['genel','home','Türkiye geneli'],['gunluk','cal','Günlük takip'],['aksiyon','flag','Öncelikli aksiyonlar']]],
   ['Mağaza ve personel','mp',[['magazalar','store','Mağazalar'],['personel','users','Personel'],['gruplar','grid','Gruplar']]],
-  ['Satış müdürleri','smg people',SM.slice().sort((a,b)=>a.k.localeCompare(b.k,'tr')).map(s=>[s.id,'user',s.k,s.p,s.tp])],
-  ['Bölge müdürleri','bmg people',BM.slice().sort((a,b)=>a.k.localeCompare(b.k,'tr')).map(b=>[b.id,'user',b.k,b.p,b.tp])]];
+  ['Satış müdürleri','smg people',SM.slice().sort((a,b)=>b.p-a.p||a.k.localeCompare(b.k,'tr')).map(s=>[s.id,'user',s.k,s.p,s.tp])],
+  ['Bölge müdürleri','bmg people',BM.slice().sort((a,b)=>b.p-a.p||a.k.localeCompare(b.k,'tr')).map(b=>[b.id,'user',b.k,b.p,b.tp])]];
  let closed={};try{closed=JSON.parse(localStorage.getItem('ngc')||'{}')}catch(e){}
  $('nav').innerHTML=NAV.map(([t,c,items])=>`<div class="ng ${c}${closed[t]?' closed':''}" data-t="${esc(t)}"><button class="ngh">${esc(t)}</button><div class="ngb">${items.map(([id,ic,lab,p,tp])=>`<button data-go="${id}" title="${esc(lab)}">${ico(ic)}<span class="nm">${esc(lab)}</span>${p!=null?`<span class="pill ${pcls(tp)}">${pc(p)}</span>`:''}</button>`).join('')}</div></div>`).join('');
  $('nav').addEventListener('click',e=>{const h=e.target.closest('.ngh');if(!h)return;const g=h.parentElement;g.classList.toggle('closed');closed[g.dataset.t]=g.classList.contains('closed');try{localStorage.setItem('ngc',JSON.stringify(closed))}catch(x){}});
