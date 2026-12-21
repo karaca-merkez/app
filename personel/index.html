@@ -16,7 +16,7 @@ header{background:#fff;border-bottom:1px solid #e3e7ef;position:sticky;top:0;z-i
 .hw .tt{font-size:12px;color:var(--mut);line-height:1.2;border-left:1px solid var(--ln);padding-left:12px}
 .hw .back{margin-left:auto;font-size:13px;font-weight:600;color:var(--nav);border:1px solid var(--ln);border-radius:999px;padding:6px 12px;display:none}
 main{max-width:760px;margin:0 auto;padding:14px 16px 60px}
-.hero{background:linear-gradient(135deg,var(--nav),var(--nav2));color:#fff;border-radius:14px;padding:18px 18px 16px;margin-bottom:14px;position:relative}
+.hero{background:radial-gradient(ellipse 90% 120% at 50% 40%,#1c3578 0%,#142960 45%,#0b183b 100%);color:#fff;border-radius:14px;padding:18px 18px 16px;margin-bottom:14px;position:relative}
 .hero h1{color:#fff;font-size:19px}
 .hero p{margin:4px 0 12px;font-size:13px;opacity:.85}
 .sw{position:relative}
@@ -117,6 +117,17 @@ main{max-width:760px;margin:0 auto;padding:14px 16px 60px}
 .lst li:has(.alt){padding:13px 2px}.lst .alt{grid-column:2/-1;display:grid;grid-template-columns:128px minmax(0,1fr);gap:0 14px;align-items:center}.alt .oz{margin:0;grid-row:1/3}.alt .oz span,.alt .oz b{display:block}
 @media(max-width:520px){main{padding-left:12px;padding-right:12px}.pd{padding:12px}.alt .oz b{font-size:16px}.lst .alt{grid-template-columns:86px minmax(0,1fr);gap:0 10px}.alt .ys em{display:none}.alt .ys::before{content:'→ '}.lst .alt .yol{margin:8px 38px 8px 2px}.alt .hp{width:32px;height:34px;right:-38px}.lst li:has(.alt){gap:4px 10px}.p2 .oz b,.p3 .oz b{display:block}}
 @media (prefers-reduced-motion:reduce){.hp{animation:none!important}}
+.hero h1{color:#ffd15c}
+.lst.t3 li{border:1px solid var(--ln);border-radius:12px;padding:9px 10px;margin-bottom:6px;background:#f6f8fc;grid-template-columns:30px minmax(0,1fr) auto}
+.lst.t3 li:last-child{border:1px solid var(--ln);margin-bottom:0}
+.lst.t3 li.g1{background:linear-gradient(120deg,#fff0bd,#fffaf0 60%);border-color:#ecd07a}
+.lst.t3 .no{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;margin:0 auto}
+.lst.t3 .g1 .no{background:#a87400}.lst.t3 .g2 .no{background:#69748a}.lst.t3 .g3 .no{background:#a35f28}
+.lst.t3 .v{font-size:19px}
+.lst li.me{background:#fff4ec}
+.rz{display:block;font-size:12px;color:#3d465a;margin-top:2px}.rz b{color:#17703a}.rz b.nx{color:#b3261e}
+.lst.t3 .v small{font-size:11px}
+.card:has(.t3){padding:12px 14px}.card:has(.t3) .note{margin-bottom:8px}
 
 </style>
 </head>
@@ -150,16 +161,18 @@ const veri=()=>`<span class="chip">Veri: 1–${ay} Aralık · her gün güncelle
 function lvl(i){const done=BAR.filter(b=>i>=b);const nx=BAR.find(b=>i<b);return{done,nx};}
 function home(){
   const top=P.slice(0,3),rest=P.slice(3,20);
-  return `<picture class="afis"><source media="(max-width:600px)" srcset="afis-telefon.jpg"><img src="afis.jpg" width="1920" height="954" alt="App İndirtme Yarışması, 1–31 Aralık. Hediye çeki baremleri: 25 indirme 500 TL, 50 indirme 1.250 TL, 75 indirme 2.000 TL, 100 indirme 3.000 TL, 125 indirme 4.000 TL, 150 indirme 7.500 TL."></picture>
+  return `<picture class="afis"><img src="afis.jpg" width="1920" height="954" alt="App İndirtme Yarışması, 1–31 Aralık. Hediye çeki baremleri: 25 indirme 500 TL, 50 indirme 1.250 TL, 75 indirme 2.000 TL, 100 indirme 3.000 TL, 125 indirme 4.000 TL, 150 indirme 7.500 TL."></picture>
+  <div class="card"><h2>🏆 Türkiye geneli ilk 3</h2><p class="note">${veri()}</p>
+  <ol class="lst t3">${top.map((p,k)=>`<li data-p="${p.id}" class="g${k+1}"><span class="no">${k+1}</span><span><span class="nm">${esc(p.ad)}</span><span class="st">${mg(p.m)}</span><span class="rz">${ozet(p)}</span></span><span class="v">${fmt(p.i)} <small>indirme</small></span></li>`).join('')}</ol></div>
   <section class="hero"><h1>Skor kartını aç</h1><p>Adını yaz; indirmeni, kazandığın ödülü ve sıradaki bareme kaç indirme kaldığını gör.</p>
   <div class="sw"><input id="q" type="search" placeholder="Adın soyadın (ör. Ayşe Kulaçoğlu)" autocomplete="off" aria-label="Personel ara"><div id="res"></div></div>
   <div class="hint">Sadece adını ya da mağaza adını yazarak da arayabilirsin.</div></section>
-  <div class="card"><h2>🏆 Türkiye geneli en çok indirtenler</h2><p class="note">${veri()}</p>
-  <div class="pod">${top.map((p,k)=>`<div class="pd p${k+1}" data-p="${p.id}" role="button" tabindex="0"><div class="pu"><span class="md">${k+1}</span><span class="pk"><span class="nm">${esc(p.ad)}</span><span class="st">${mg(p.m)}</span></span><span class="v">${fmt(p.i)} <small>indirme</small></span></div><div class="oz"><span>Kazandığı</span> <b>${tl(odul(p.i))}</b></div>${yol(p.i)}</div>`).join('')}</div>
+  <div class="card"><h2>Sıralama devamı</h2><p class="note">${veri()}</p>
   <ol class="lst" id="lst">${rows(rest,4)}</ol>${P.length>20?`<button class="more" id="more">Tüm sıralamayı göster (${fmt(P.length)} kişi)</button>`:''}</div>
   ${dayCards()}${tipsCard()}<p class="foot">Sıralama yarışma başından bu yana toplam indirmeye göredir.</p>`;
 }
-const rows=(L,s)=>L.map(p=>`<li data-p="${p.id}"><span class="no">${p.r}</span><span><span class="nm">${esc(p.ad)}</span><span class="st">${mg(p.m)}</span></span><span class="v">${fmt(p.i)} <small>indirme</small></span><div class="alt"><div class="oz">${odul(p.i)?`<span>Kazandığı</span> <b>${tl(odul(p.i))}</b>`:'<span>Henüz ödül yok</span>'}</div>${yol(p.i)}</div></li>`).join('');
+const ozet=p=>(odul(p.i)?`Kazandığı <b>${tl(odul(p.i))}</b>`:'Henüz ödül yok')+(n=>n?` · <b class="nx">${n-p.i} indirme</b> daha → <b class="nx">${tl(TL[n])}</b>`:' · En yüksek ödül')(BAR.find(b=>p.i<b));
+const rows=(L,s,o={})=>L.map((p,k)=>`<li data-p="${p.id}"${o.cls?` class="${o.cls(p,k)}"`:''}><span class="no">${o.no?o.no(p,k):p.r}</span><span><span class="nm">${esc(p.ad)}${o.me===p?' (sen)':''}</span><span class="st">${o.st?o.st(p):mg(p.m)}</span></span><span class="v">${fmt(p.i)} <small>indirme</small></span><div class="alt"><div class="oz">${odul(p.i)?`<span>Kazandığı</span> <b>${tl(odul(p.i))}</b>`:'<span>Henüz ödül yok</span>'}</div>${yol(p.i)}</div></li>`).join('');
 let gi=null;
 const dayT=(t,o)=>new Date(t+'T12:00:00').toLocaleDateString('tr-TR',o);
 function dayBody(m){
@@ -217,7 +230,7 @@ function profile(p){
   ${nextBox}
   <div class="bdg">${BAR.map(b=>`<span class="${p.i>=b?'ok':''}">${p.i>=b?'✓ ':''}${b} indirme · ${tl(TL[b])}</span>`).join('')}</div>
   <p class="note" style="margin:10px 0 0">Ulaştığın en yüksek barem bir kez ödenir.</p></div>
-  ${dayCards(p.m)}${same.length>1?`<div class="card"><h2>${esc(p.m)} ekibi</h2><p class="note">Mağazandaki sıralama.</p><ol class="lst">${same.slice(0,10).map(x=>`<li data-p="${x.id}"${x===p?' style="background:#eef3ff"':''}><span class="no">${same.indexOf(x)+1}</span><span><span class="nm">${esc(x.ad)}${x===p?' (sen)':''}</span></span><span class="v">${fmt(x.i)}</span></li>`).join('')}</ol></div>`:''}
+  ${dayCards(p.m)}${same.length>1?`<div class="card"><h2>${esc(p.m)} ekibi</h2><p class="note">Mağazandaki sıralama: indirme, kazanılan ödül ve sıradaki bareme kalan. Ekip toplamı <b>${tl(same.reduce((t,x)=>t+odul(x.i),0))}</b>.</p><ol class="lst">${rows(same,1,{no:(x,k)=>k+1,me:p,cls:x=>x===p?'me':'',st:x=>'Türkiye '+x.r+'.'})}</ol></div>`:''}
   ${tipsCard()}`;
 }
 function notFound(q){
@@ -228,7 +241,7 @@ function find(q){const n=norm(q);if(!n)return[];const parts=n.split(' ');return 
 function bindSearch(){
   const q=$('#q');if(!q)return;const res=$('#res');
   const go=()=>{const L=find(q.value);if(!q.value.trim()){res.classList.remove('on');return}
-    res.innerHTML=L.length?L.slice(0,8).map(p=>`<button data-p="${p.id}"><span><span class="rn">${esc(p.ad)}</span><br><span class="rs">${esc(p.m)}</span></span><span class="ri">${fmt(p.i)}</span></button>`).join('')+(L.length>8?`<div class="rs" style="padding:8px 14px">${L.length-8} sonuç daha, biraz daha yaz…</div>`:'')
+    res.innerHTML=L.length?L.slice(0,8).map(p=>`<button data-p="${p.id}"><span><span class="rn">${esc(p.ad)}</span><br><span class="rs">${esc(p.m)}</span><span class="rz">${ozet(p)}</span></span><span class="ri">${fmt(p.i)}</span></button>`).join('')+(L.length>8?`<div class="rs" style="padding:8px 14px">${L.length-8} sonuç daha, biraz daha yaz…</div>`:'')
       :`<button data-nf="1"><span><span class="rn">Sonuç yok</span><br><span class="rs">"${esc(q.value)}" adına indirme bulunmuyor, dokun</span></span></button>`;
     res.classList.add('on');};
   q.addEventListener('input',go);
