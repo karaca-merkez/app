@@ -15,6 +15,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 h1,h2,h3{margin:0;color:var(--nav)}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.ifr{padding:0!important;overflow:hidden}.ifr iframe{display:block;width:100%;height:calc(100vh - 200px);min-height:560px;border:0;background:#f4f6fa}.ifh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid #bfe0e6;font-size:12.5px;color:var(--mut)}.ifh a{font-weight:600;color:var(--nav);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -228,6 +229,7 @@ const IC={
  home:'<path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
  cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
  flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+ ext:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>',
  user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',
  users:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M15 14.5c2.5 0 4.5 1.4 5.2 4.5"/>',
  store:'<path d="M4 9h16l-1-4H5zM5 9v11h14V9M9 20v-6h6v6"/>',
@@ -282,7 +284,7 @@ function app(M){
  // ---------- sidebar
  const NAV=[
   ['Genel bakış','gen',[['genel','home','Türkiye geneli'],['gunluk','cal','Günlük takip'],['aksiyon','flag','Öncelikli aksiyonlar']]],
-  ['Mağaza ve personel','mp',[['magazalar','store','Mağazalar'],['personel','users','Personel'],['gruplar','grid','Gruplar']]],
+  ['Mağaza ve personel','mp',[['magazalar','store','Mağazalar'],['personel','users','Personel'],['psayfa','ext','Personel sayfası'],['gruplar','grid','Gruplar']]],
   ['Satış müdürleri','smg people',SM.slice().sort((a,b)=>b.p-a.p||a.k.localeCompare(b.k,'tr')).map(s=>[s.id,'user',s.k,s.p,s.tp])],
   ['Bölge müdürleri','bmg people',BM.slice().sort((a,b)=>b.p-a.p||a.k.localeCompare(b.k,'tr')).map(b=>[b.id,'user',b.k,b.p,b.tp])]];
  let closed={};try{closed=JSON.parse(localStorage.getItem('ngc')||'{}')}catch(e){}
@@ -438,6 +440,7 @@ function app(M){
  $('view').addEventListener('touchstart',e=>{sx=null;const nv=$('dnav');if(!nv||e.touches.length>1||(nv.dataset.own&&!nv.contains(e.target)))return;for(let n=e.target;n&&n.id!=='view';n=n.parentElement)if(n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
  $('view').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*2)dayGo(dx>0?'prev':'next')},{passive:true});
  document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft')dayGo('prev');if(e.key==='ArrowRight')dayGo('next')});
+ V.psayfa=()=>head('Mağaza ve personel › <b>Personel sayfası</b>','Personel sayfası')+`<div class="card ifr"><div class="ifh"><span>Personelin gördüğü sayfa. Bu sayfada yönetim paneline bağlantı yok.</span><a href="personel/" target="_blank" rel="noopener">Yeni sekmede aç ↗</a></div><iframe src="personel/" title="Personel sayfası"></iframe></div>`;
  // ---------- router
  const show=()=>{
   let h=decodeURIComponent(location.hash.slice(1))||'genel',q=new URLSearchParams(''),t='';
