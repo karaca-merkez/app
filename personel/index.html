@@ -162,11 +162,11 @@ function lvl(i){const done=BAR.filter(b=>i>=b);const nx=BAR.find(b=>i<b);return{
 function home(){
   const top=P.slice(0,3),rest=P.slice(3,20);
   return `<picture class="afis"><img src="afis.jpg" width="1920" height="954" alt="App İndirtme Yarışması, 1–31 Aralık. Hediye çeki baremleri: 25 indirme 500 TL, 50 indirme 1.250 TL, 75 indirme 2.000 TL, 100 indirme 3.000 TL, 125 indirme 4.000 TL, 150 indirme 7.500 TL."></picture>
-  <div class="card"><h2>🏆 Türkiye geneli ilk 3</h2><p class="note">${veri()}</p>
-  <ol class="lst t3">${top.map((p,k)=>`<li data-p="${p.id}" class="g${k+1}"><span class="no">${k+1}</span><span><span class="nm">${esc(p.ad)}</span><span class="st">${mg(p.m)}</span><span class="rz">${ozet(p)}</span></span><span class="v">${fmt(p.i)} <small>indirme</small></span></li>`).join('')}</ol></div>
   <section class="hero"><h1>Skor kartını aç</h1><p>Adını yaz; indirmeni, kazandığın ödülü ve sıradaki bareme kaç indirme kaldığını gör.</p>
   <div class="sw"><input id="q" type="search" placeholder="Adın soyadın (ör. Ayşe Kulaçoğlu)" autocomplete="off" aria-label="Personel ara"><div id="res"></div></div>
   <div class="hint">Sadece adını ya da mağaza adını yazarak da arayabilirsin.</div></section>
+  <div class="card"><h2>🏆 Türkiye geneli ilk 3</h2><p class="note">${veri()}</p>
+  <ol class="lst t3">${top.map((p,k)=>`<li data-p="${p.id}" class="g${k+1}"><span class="no">${k+1}</span><span><span class="nm">${esc(p.ad)}</span><span class="st">${mg(p.m)}</span><span class="rz">${ozet(p)}</span></span><span class="v">${fmt(p.i)} <small>indirme</small></span></li>`).join('')}</ol></div>
   <div class="card"><h2>Sıralama devamı</h2><p class="note">${veri()}</p>
   <ol class="lst" id="lst">${rows(rest,4)}</ol>${P.length>20?`<button class="more" id="more">Tüm sıralamayı göster (${fmt(P.length)} kişi)</button>`:''}</div>
   ${dayCards()}${tipsCard()}<p class="foot">Sıralama yarışma başından bu yana toplam indirmeye göredir.</p>`;
